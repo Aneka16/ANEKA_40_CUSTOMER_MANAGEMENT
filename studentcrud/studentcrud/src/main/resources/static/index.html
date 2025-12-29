@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Customer CRUD</title>
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background:
+                linear-gradient(rgba(0,0,0,0.55), rgba(0,0,0,0.55)),
+                url("https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=1920&q=80");
+            background-size: cover;
+            background-position: center;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            background: white;
+            width: 450px;
+            padding: 25px;
+            border-radius: 14px;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.25);
+            position: relative;
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            padding: 9px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
+        .add-btn { background: #4f46e5; color: white; }
+        .get-btn { background: #0ea5e9; color: white; }
+
+        ul {
+            list-style: none;
+            padding: 0;
+            display: none; /* HIDDEN BY DEFAULT */
+        }
+
+        li {
+            background: #f9fafb;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .update-btn {
+            background: #16a34a;
+            color: white;
+            margin-right: 5px;
+            padding: 5px 8px;
+        }
+
+        .delete-btn {
+            background: #dc2626;
+            color: white;
+            padding: 5px 8px;
+        }
+
+        .toast {
+            position: absolute;
+            top: -60px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #16a34a;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 14px;
+            opacity: 0;
+            transition: 0.4s;
+        }
+
+        .toast.show {
+            top: 10px;
+            opacity: 1;
+        }
+
+        .error {
+            color: red;
+            text-align: center;
+            display: none;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div id="toast" class="toast">Customer saved successfully</div>
+
+    <h2>Customer Management</h2>
+
+    <input type="number" id="studentId" placeholder="Customer ID">
+    <input type="text" id="name" placeholder="Customer Name">
+    <input type="text" id="address" placeholder="Address">
+
+    <button class="add-btn" onclick="saveStudent()">Save Customer</button>
+
+    <button class="get-btn" onclick="loadStudents()">Get All Customers</button>
+
+    <p id="errorMsg" class="error">No customers found</p>
+
+    <ul id="list"></ul>
+</div>
+
+<script>
+    const api = "http://localhost:8080/students";
+
+    const idInput = document.getElementById("studentId");
+    const nameInput = document.getElementById("name");
+    const addressInput = document.getElementById("address");
+    const list = document.getElementById("list");
+    const toast = document.getElementById("toast");
+    const errorMsg = document.getElementById("errorMsg");
+
+    function loadStudents() {
+        fetch(api)
+            .then(res => res.json())
+            .then(data => {
+                list.innerHTML = "";
+
+                if (data.length === 0) {
+                    list.style.display = "none";
+                    errorMsg.style.display = "block";
+                    return;
+                }
+
+                errorMsg.style.display = "none";
+                list.style.display = "block";
+
+                data.forEach(s => {
+                    list.innerHTML += `
+                        <li>
+                            <span>
+                                <b>ID:</b> ${s.id} |
+                                <b>${s.name}</b> - ${s.address}
+                            </span>
+                            <div>
+                                <button class="update-btn"
+                                    onclick="editStudent(${s.id}, '${s.name}', '${s.address}')">
+                                    Edit
+                                </button>
+                                <button class="delete-btn"
+                                    onclick="deleteStudent(${s.id})">
+                                    Delete
+                                </button>
+                            </div>
+                        </li>
+                    `;
+                });
+            })
+            .catch(() => {
+                list.style.display = "none";
+                errorMsg.style.display = "block";
+                errorMsg.textContent = "Failed to fetch customers";
+            });
+    }
+
+    function saveStudent() {
+        const student = {
+            id: idInput.value,
+            name: nameInput.value,
+            address: addressInput.value
+        };
+
+        if (!student.id || !student.name || !student.address) {
+            alert("All fields required");
+            return;
+        }
+
+        fetch(api, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(student)
+        })
+        .then(() => {
+            resetForm();
+            showToast("Customer saved successfully");
+            loadStudents();
+        })
+        .catch(() => {
+            alert("Failed to save customer");
+        });
+    }
+
+    function editStudent(id, name, address) {
+        idInput.value = id;
+        nameInput.value = name;
+        addressInput.value = address;
+    }
+
+    function deleteStudent(id) {
+        fetch(`${api}/${id}`, { method: "DELETE" })
+            .then(() => loadStudents())
+            .catch(() => alert("Failed to delete customer"));
+    }
+
+    function resetForm() {
+        idInput.value = "";
+        nameInput.value = "";
+        addressInput.value = "";
+    }
+
+    function showToast(message) {
+        toast.textContent = message;
+        toast.classList.add("show");
+        setTimeout(() => toast.classList.remove("show"), 2000);
+    }
+</script>
+
+
+</body>
+</html>
